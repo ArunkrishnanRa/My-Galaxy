@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Galaxy of Reasons I Love You</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #f0c060;
+    --rose: #e8789a;
+    --deep: #0a061a;
+    --mid: #120d2e;
+    --card-bg: rgba(18, 8, 40, 0.96);
+    --glow: rgba(240, 192, 96, 0.25);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--deep);
+    overflow: hidden;
+    font-family: 'Cormorant Garamond', serif;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed; pointer-events: none; z-index: 9999;
+    width: 20px; height: 20px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, opacity 0.2s;
+    mix-blend-mode: screen;
+  }
+  #cursor-dot {
+    position: fixed; pointer-events: none; z-index: 9999;
+    width: 4px; height: 4px;
+    background: var(--gold);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #title-screen {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: var(--deep);
+    transition: opacity 1.5s ease;
+  }
+
+  #title-screen h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.4rem, 4vw, 2.8rem);
+    color: var(--gold);
+    text-align: center;
+    letter-spacing: 0.12em;
+    line-height: 1.6;
+    text-shadow: 0 0 40px rgba(240,192,96,0.5);
+    animation: fadeSlide 2s ease forwards;
+  }
+
+  #title-screen p {
+    color: rgba(240,192,96,0.5);
+    font-size: 1rem;
+    margin-top: 2rem;
+    font-style: italic;
+    letter-spacing: 0.2em;
+    animation: fadeSlide 2s ease 0.5s both;
+  }
+
+  #enter-btn {
+    margin-top: 3rem;
+    padding: 0.9rem 3rem;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    animation: fadeSlide 2s ease 1s both;
+  }
+  #enter-btn:hover {
+    background: var(--gold);
+    color: var(--deep);
+    box-shadow: 0 0 30px var(--glow);
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #galaxy-container {
+    position: fixed; inset: 0; z-index: 1;
+    opacity: 0; transition: opacity 1.5s ease;
+  }
+
+  #hint {
+    position: fixed; bottom: 2rem; left: 50%;
+    transform: translateX(-50%);
+    color: rgba(240,192,96,0.35);
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    font-style: italic;
+    z-index: 5;
+    pointer-events: none;
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.9; }
+  }
+
+  #counter {
+    position: fixed; top: 1.5rem; right: 2rem;
+    color: rgba(240,192,96,0.4);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    z-index: 5;
+  }
+
+  /* Star elements */
+  .star {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .star-core {
+    border-radius: 50%;
+    background: white;
+    transition: all 0.3s ease;
+    position: relative;
+  }
+
+  .star:hover .star-core {
+    transform: scale(2.5);
+  }
+
+  /* Modal */
+  #modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(5, 2, 15, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+  #modal-overlay.open {
+    opacity: 1; pointer-events: all;
+  }
+
+  #modal-card {
+    max-width: 480px; width: 90%;
+    background: var(--card-bg);
+    border: 1px solid rgba(240,192,96,0.25);
+    padding: 3rem 3.5rem;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 0 80px rgba(232, 120, 154, 0.1), 0 0 160px rgba(240,192,96,0.05);
+    transform: scale(0.9);
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #modal-overlay.open #modal-card {
+    transform: scale(1);
+  }
+
+  #modal-number {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    color: var(--rose);
+    letter-spacing: 0.35em;
+    margin-bottom: 1.5rem;
+    display: block;
+  }
+
+  #modal-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  #modal-message {
+    font-size: 1.25rem;
+    color: rgba(255,240,220,0.92);
+    line-height: 1.8;
+    font-style: italic;
+    font-weight: 300;
+  }
+
+  #modal-close {
+    margin-top: 2.5rem;
+    display: inline-block;
+    padding: 0.6rem 2.5rem;
+    border: 1px solid rgba(240,192,96,0.3);
+    color: rgba(240,192,96,0.6);
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.3s ease;
+  }
+  #modal-close:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Shooting star */
+  .shooting {
+    position: fixed;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Nebula blobs */
+  .nebula {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(80px);
+    opacity: 0.06;
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(30px, -20px) scale(1.05); }
+  }
+
+  .star-visited .star-core {
+    background: var(--rose) !important;
+    box-shadow: 0 0 8px var(--rose) !important;
+  }
+
+  #progress-bar {
+    position: fixed; top: 0; left: 0;
+    height: 1px; background: linear-gradient(90deg, transparent, var(--rose), var(--gold), transparent);
+    z-index: 6; transition: width 0.8s ease;
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+<div id="progress-bar" style="width:0%"></div>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- Nebula atmosphere -->
+<div class="nebula" style="width:600px;height:600px;background:var(--rose);top:10%;left:5%;animation-duration:25s"></div>
+<div class="nebula" style="width:500px;height:500px;background:#6060e0;top:50%;right:5%;animation-duration:18s"></div>
+<div class="nebula" style="width:400px;height:400px;background:var(--gold);bottom:5%;left:30%;animation-duration:22s"></div>
+
+<!-- Title screen -->
+<div id="title-screen">
+  <h1>A Galaxy of Reasons<br>I Love You</h1>
+  <p>101 stars · 101 reasons</p>
+  <button id="enter-btn" onclick="enterGalaxy()">ENTER THE GALAXY</button>
+</div>
+
+<!-- Galaxy -->
+<div id="galaxy-container"></div>
+<div id="hint">✦ click any star to discover a reason ✦</div>
+<div id="counter">0 / 101 discovered</div>
+
+<!-- Modal -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal-card">
+    <span id="modal-number">REASON № 001</span>
+    <span id="modal-icon">✦</span>
+    <p id="modal-message"></p>
+    <button id="modal-close" onclick="closeModal()">CLOSE</button>
+  </div>
+</div>
+
+<script>
+const messages = [
+  { icon: "💌", text: "Because every time I see your name light up my phone, my heart does something it never did before." },
+  { icon: "🌙", text: "Because you make the distance feel like just a number, not a wall." },
+  { icon: "✈️", text: "Because every mile between us is a mile I'd cross a thousand times just to hold your hand." },
+  { icon: "☁️", text: "Because we share the same sky, even when we can't share the same room." },
+  { icon: "🌸", text: "Because your laugh is the sound I keep replaying in my head on hard days." },
+  { icon: "🕯️", text: "Because you light me up even when you're thousands of miles away." },
+  { icon: "📖", text: "Because you understand my silences as fluently as my words." },
+  { icon: "🫧", text: "Because talking to you feels like finally breathing fresh air." },
+  { icon: "🌊", text: "Because your love moves through me like the ocean — constant, overwhelming, beautiful." },
+  { icon: "🌺", text: "Because you bloom in every city you're in, and I get to be the one who sees it." },
+  { icon: "🎵", text: "Because there are songs I can't listen to without thinking of you. I never skip them." },
+  { icon: "🌟", text: "Because you are the kind of person I didn't know I was waiting for." },
+  { icon: "🍂", text: "Because you love the quiet things — sunsets, small moments, simple truths." },
+  { icon: "💫", text: "Because you make ordinary Tuesday nights feel like the best night of my life." },
+  { icon: "🕊️", text: "Because with you, I feel free in a way I never felt before." },
+  { icon: "🧩", text: "Because you fill in parts of me I didn't even know were missing." },
+  { icon: "🫂", text: "Because even a virtual hug from you feels like warmth." },
+  { icon: "🌹", text: "Because you choose me, every day, from wherever you are. That means everything." },
+  { icon: "🪐", text: "Because loving you across the distance taught me the real meaning of commitment." },
+  { icon: "🌅", text: "Because every morning I wake up, knowing you exist somewhere in this world, makes the day better." },
+  { icon: "🦋", text: "Because you give me butterflies that have never once settled down." },
+  { icon: "📱", text: "Because our good night texts are the ritual I look forward to most." },
+  { icon: "🌠", text: "Because you are the wish I made on every shooting star I ever saw." },
+  { icon: "🍃", text: "Because you are gentle with my heart in ways no one else ever was." },
+  { icon: "🎆", text: "Because our reunions feel like fireworks every single time." },
+  { icon: "🌍", text: "Because you make any place we're both thinking of feel like home." },
+  { icon: "💎", text: "Because you are rare — genuinely, completely rare — and I know how lucky I am." },
+  { icon: "🌈", text: "Because after every hard conversation, we always find our way back to each other." },
+  { icon: "🫀", text: "Because my heartbeat literally changes when I see your face on screen." },
+  { icon: "🌙", text: "Because the moon looks more beautiful knowing you're looking at it too, somewhere." },
+  { icon: "🕰️", text: "Because waiting for you has taught me that some things are worth every second." },
+  { icon: "✨", text: "Because the sparkle in your eyes travels through any camera, any distance." },
+  { icon: "🎁", text: "Because just knowing I'll see you again is the best gift I have to look forward to." },
+  { icon: "🌻", text: "Because you are sunshine in my timezone and beyond." },
+  { icon: "🫦", text: "Because you make me think about the future and actually smile." },
+  { icon: "📸", text: "Because you send me photos of little things — meals, clouds, windows — and I treasure every one." },
+  { icon: "🧸", text: "Because you are soft and strong at the same time, and that combination is irresistible." },
+  { icon: "🪄", text: "Because somehow, you turned long distance into something magical instead of just painful." },
+  { icon: "🌌", text: "Because you are vast — your mind, your heart, your capacity to love — and I want to explore all of you." },
+  { icon: "🫐", text: "Because the little things about you — your quirks, your habits — make me fall harder every day." },
+  { icon: "🎶", text: "Because you made me a playlist once, and I still listen to it when I miss you." },
+  { icon: "🔭", text: "Because looking toward the future with you is the most exciting thing I know." },
+  { icon: "💬", text: "Because our conversations never run dry — there is always more world to share with you." },
+  { icon: "🎠", text: "Because you bring out a lightness in me I thought I had lost." },
+  { icon: "🌷", text: "Because you are delicate in the most resilient way." },
+  { icon: "🩺", text: "Because you check on me — really check — in ways that make me feel seen." },
+  { icon: "🌒", text: "Because even when you're dim, tired, and far away, you are still the most beautiful thing in my sky." },
+  { icon: "💌", text: "Because you write to me like every word matters. And to me, every single one does." },
+  { icon: "🔑", text: "Because you unlocked something in me that I hadn't let anyone near before." },
+  { icon: "🌊", text: "Because your love doesn't keep score. It just keeps going." },
+  { icon: "🎸", text: "Because your passions light you up, and watching you light up is my favourite show." },
+  { icon: "🌴", text: "Because you have roots — in your values, your love, your sense of self." },
+  { icon: "🧁", text: "Because you remember the little things I mention and bring them up weeks later." },
+  { icon: "🫧", text: "Because with you, even silence over a call feels comfortable and safe." },
+  { icon: "🦅", text: "Because you are fearless in your love, even when fear would be understandable." },
+  { icon: "🌾", text: "Because you are patient with my flaws, genuinely patient, not grudgingly so." },
+  { icon: "🎭", text: "Because you make me laugh until I forget what I was even sad about." },
+  { icon: "🌙", text: "Because you still say goodnight to me, every night, without fail." },
+  { icon: "🪐", text: "Because you orbit into my thoughts constantly and I never want you to stop." },
+  { icon: "💃", text: "Because you dance to your own rhythm, beautifully and unapologetically." },
+  { icon: "🌿", text: "Because you heal the parts of me that needed tending." },
+  { icon: "🎯", text: "Because you are intentional about us — about making this work — and that means the world." },
+  { icon: "🫐", text: "Because you have layers, and I love discovering each one." },
+  { icon: "🌻", text: "Because you turn toward love the way sunflowers turn toward light." },
+  { icon: "🔮", text: "Because the future I imagine always has you in it." },
+  { icon: "🧬", text: "Because being with you feels like something written into me at the deepest level." },
+  { icon: "🎀", text: "Because you put care into everything — your words, your choices, your love for me." },
+  { icon: "🕰️", text: "Because time zones have never dimmed what we have — not even a little." },
+  { icon: "🦜", text: "Because you speak your mind freely, and I love you wildly for it." },
+  { icon: "🌐", text: "Because no map was ever big enough to capture what you mean to me." },
+  { icon: "🌸", text: "Because you bloom quietly and beautifully, without needing the world to notice." },
+  { icon: "🪷", text: "Because you love me in all my moods, and I know that is not a small thing." },
+  { icon: "⚓", text: "Because you are my anchor when the world feels like it's spinning." },
+  { icon: "🧭", text: "Because every path I take, I want to end up where you are." },
+  { icon: "☕", text: "Because I think of you every morning with my first cup, without even trying." },
+  { icon: "🌙", text: "Because midnight with you is better than midday with anyone else." },
+  { icon: "🎋", text: "Because you bend without breaking, every single time." },
+  { icon: "🫰", text: "Because the way you care for people — including me — is quietly extraordinary." },
+  { icon: "🌺", text: "Because you are unapologetically yourself, and yourself is wonderful." },
+  { icon: "🌊", text: "Because your love doesn't crash and recede. It holds." },
+  { icon: "🔐", text: "Because I trust you with the parts of me I've never shown anyone." },
+  { icon: "🌟", text: "Because you believe in me even when I stop believing in myself." },
+  { icon: "🎠", text: "Because the way you see the world makes me see it differently — better." },
+  { icon: "💫", text: "Because you exist, somewhere in this world right now, and that alone feels like a miracle." },
+  { icon: "🌌", text: "Because you are the reason I look forward to every hello and dread every goodbye." },
+  { icon: "🌈", text: "Because you found me on the other side of the world and still thought I was worth it." },
+  { icon: "🧡", text: "Because the love you give is warm, generous, and completely real." },
+  { icon: "🪐", text: "Because you are whole on your own, and choosing me is a gift, not a need." },
+  { icon: "🎆", text: "Because every first moment with you — every first everything — is something I treasure forever." },
+  { icon: "💎", text: "Because you are honest with me, even when honesty is hard. Especially then." },
+  { icon: "🌷", text: "Because your voice, even through a speaker, makes everything feel okay." },
+  { icon: "🕊️", text: "Because you have never once made me feel like the distance was my fault." },
+  { icon: "✨", text: "Because you see the best in me before I see it in myself." },
+  { icon: "🌅", text: "Because saying goodbye is never easy, and that is proof of how real this is." },
+  { icon: "🌙", text: "Because I would choose you, from any distance, in any lifetime." },
+  { icon: "🌹", text: "Because you are not just my reason — you are my favourite reason for everything." },
+  { icon: "💌", text: "Because this galaxy could have a million more stars, and it still wouldn't be enough to hold all the reasons I love you." },
+];
+
+// Canvas background stars
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, bgStars = [];
+
+function resizeCanvas() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  generateBgStars();
+}
+
+function generateBgStars() {
+  bgStars = [];
+  for (let i = 0; i < 300; i++) {
+    bgStars.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 0.8 + 0.1,
+      alpha: Math.random() * 0.5 + 0.1,
+      twinkleSpeed: Math.random() * 0.02 + 0.005,
+      twinkleOffset: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+let frame = 0;
+function animateBg() {
+  ctx.clearRect(0, 0, W, H);
+  frame++;
+  bgStars.forEach(s => {
+    const alpha = s.alpha + Math.sin(frame * s.twinkleSpeed + s.twinkleOffset) * 0.15;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.fill();
+  });
+  shootingStarTick();
+  requestAnimationFrame(animateBg);
+}
+
+// Shooting stars
+let shootTimer = 0;
+function shootingStarTick() {
+  shootTimer++;
+  if (shootTimer > 200 && Math.random() < 0.005) {
+    shootTimer = 0;
+    spawnShootingStar();
+  }
+}
+
+function spawnShootingStar() {
+  const x = Math.random() * W;
+  const y = Math.random() * H * 0.5;
+  const angle = Math.PI / 5 + Math.random() * 0.3;
+  const speed = 6 + Math.random() * 6;
+  let dist = 0;
+  const maxDist = 150 + Math.random() * 100;
+  const vx = Math.cos(angle) * speed;
+  const vy = Math.sin(angle) * speed;
+
+  function draw() {
+    dist += speed;
+    if (dist > maxDist) return;
+    const progress = dist / maxDist;
+    const trailLen = 60 * (1 - progress * 0.5);
+    const gradient = ctx.createLinearGradient(x + vx * (dist/speed), y + vy * (dist/speed),
+      x + vx * (dist/speed) - vx * (trailLen/speed), y + vy * (dist/speed) - vy * (trailLen/speed));
+    gradient.addColorStop(0, `rgba(255,255,240,${0.9 - progress * 0.7})`);
+    gradient.addColorStop(1, 'rgba(255,255,240,0)');
+    ctx.beginPath();
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = 1;
+    ctx.moveTo(x + vx * (dist/speed), y + vy * (dist/speed));
+    ctx.lineTo(x + vx * (dist/speed) - vx * (trailLen/speed), y + vy * (dist/speed) - vy * (trailLen/speed));
+    ctx.stroke();
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// Cursor
+document.addEventListener('mousemove', e => {
+  document.getElementById('cursor').style.left = e.clientX + 'px';
+  document.getElementById('cursor').style.top = e.clientY + 'px';
+  document.getElementById('cursor-dot').style.left = e.clientX + 'px';
+  document.getElementById('cursor-dot').style.top = e.clientY + 'px';
+});
+
+// Galaxy generation
+function createGalaxy() {
+  const container = document.getElementById('galaxy-container');
+  container.innerHTML = '';
+  const W = window.innerWidth, H = window.innerHeight;
+  const cx = W / 2, cy = H / 2;
+
+  // Galaxy spiral parameters
+  const arms = 3;
+  const starsPerArm = Math.ceil(101 / arms);
+
+  const positions = [];
+
+  // Spiral galaxy layout
+  for (let i = 0; i < 101; i++) {
+    const arm = i % arms;
+    const indexInArm = Math.floor(i / arms);
+    const t = indexInArm / starsPerArm;
+    const angle = (arm * 2 * Math.PI / arms) + t * 4 * Math.PI;
+    const r = 40 + t * (Math.min(W, H) * 0.43);
+    const scatter = (1 - t * 0.3) * 30;
+    const x = cx + Math.cos(angle) * r + (Math.random() - 0.5) * scatter;
+    const y = cy + Math.sin(angle) * r * 0.55 + (Math.random() - 0.5) * scatter;
+    positions.push({ x, y });
+  }
+
+  // Shuffle so messages aren't in spiral order
+  const shuffled = [...messages].sort(() => Math.random() - 0.5);
+
+  positions.forEach((pos, i) => {
+    const starEl = document.createElement('div');
+    starEl.className = 'star';
+    starEl.dataset.index = i;
+    starEl.style.left = pos.x + 'px';
+    starEl.style.top = pos.y + 'px';
+
+    // Vary star sizes
+    const size = 2 + Math.random() * 4;
+    const color = ['#ffffff', '#ffe8b0', '#ffb8cc', '#b8d0ff'][Math.floor(Math.random() * 4)];
+    const glow = color === '#ffffff' ? 'rgba(255,255,255,0.6)' :
+                 color === '#ffe8b0' ? 'rgba(240,192,96,0.7)' :
+                 color === '#ffb8cc' ? 'rgba(232,120,154,0.7)' : 'rgba(160,180,255,0.7)';
+
+    const core = document.createElement('div');
+    core.className = 'star-core';
+    core.style.cssText = `width:${size}px;height:${size}px;background:${color};box-shadow:0 0 ${size*2}px ${glow}, 0 0 ${size*4}px ${glow}`;
+    starEl.appendChild(core);
+
+    // Twinkle animation
+    const duration = 2 + Math.random() * 3;
+    const delay = Math.random() * 3;
+    core.style.animation = `twinkle ${duration}s ease-in-out ${delay}s infinite`;
+
+    starEl.addEventListener('click', () => openModal(i, shuffled[i]));
+    starEl.addEventListener('mouseenter', () => {
+      document.getElementById('cursor').style.width = '35px';
+      document.getElementById('cursor').style.height = '35px';
+    });
+    starEl.addEventListener('mouseleave', () => {
+      document.getElementById('cursor').style.width = '20px';
+      document.getElementById('cursor').style.height = '20px';
+    });
+
+    container.appendChild(starEl);
+  });
+
+  // Add twinkle keyframes dynamically
+  if (!document.getElementById('twinkle-style')) {
+    const s = document.createElement('style');
+    s.id = 'twinkle-style';
+    s.textContent = `
+      @keyframes twinkle {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.3; transform: scale(0.7); }
+      }
+    `;
+    document.head.appendChild(s);
+  }
+}
+
+let visited = new Set();
+
+function openModal(index, data) {
+  visited.add(index);
+  const star = document.querySelectorAll('.star')[index];
+  star.classList.add('star-visited');
+
+  // Update counter
+  document.getElementById('counter').textContent = `${visited.size} / 101 discovered`;
+  document.getElementById('progress-bar').style.width = (visited.size / 101 * 100) + '%';
+
+  document.getElementById('modal-number').textContent = `REASON № ${String(index + 1).padStart(3, '0')}`;
+  document.getElementById('modal-icon').textContent = data.icon;
+  document.getElementById('modal-message').textContent = data.text;
+
+  const overlay = document.getElementById('modal-overlay');
+  overlay.classList.add('open');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal-overlay') && e.target !== document.getElementById('modal-close')) return;
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function enterGalaxy() {
+  const title = document.getElementById('title-screen');
+  title.style.opacity = '0';
+  setTimeout(() => { title.style.display = 'none'; }, 1500);
+  const galaxy = document.getElementById('galaxy-container');
+  galaxy.style.opacity = '1';
+}
+
+// Init
+window.addEventListener('resize', () => { resizeCanvas(); if (document.getElementById('galaxy-container').style.opacity === '1') createGalaxy(); });
+resizeCanvas();
+animateBg();
+createGalaxy();
+</script>
+</body>
+</html>
